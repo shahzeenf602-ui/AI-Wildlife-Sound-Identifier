@@ -1,13 +1,10 @@
-
+import io
+import json
+import librosa
 import streamlit as st
 import torch
-import librosa
-import json
-import io
-import pandas as pd
-
-from transformers import ASTFeatureExtractor, ASTForAudioClassification
 from huggingface_hub import hf_hub_download
+from transformers import ASTFeatureExtractor, ASTForAudioClassification
 
 # ==================================================
 # PAGE CONFIG
@@ -16,8 +13,12 @@ from huggingface_hub import hf_hub_download
 st.set_page_config(
     page_title="Wildlife AI | Sound Intelligence",
     page_icon="🌿",
-    layout="wide"
+    layout="wide",
 )
+
+if "HF_MODEL_ID" not in st.secrets or not st.secrets["HF_MODEL_ID"]:
+    st.error("Missing `HF_MODEL_ID` in `.streamlit/secrets.toml` or Streamlit Cloud Secrets.")
+    st.stop()
 
 MODEL_ID = st.secrets["HF_MODEL_ID"]
 
@@ -34,7 +35,8 @@ NATURE_IMAGE = "https://images.unsplash.com/photo-1472396961693-142e6e269027?w=9
 # PREMIUM CSS
 # ==================================================
 
-st.markdown("""
+st.markdown(
+    """
 <style>
 
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -195,7 +197,39 @@ div.stButton > button:hover {
 }
 
 </style>
-""", unsafe_allow_html=True)
+""",
+    unsafe_allow_html=True,
+)
+
+
+# ==================================================
+# HELPER FUNCTIONS
+# ==================================================
+
+def normalize_labels(raw_labels, num_labels: int) -> list[str]:
+    if isinstance(raw_labels, list):
+        parsed = [str(x) for x in raw_labels]
+    elif isinstance(raw_labels, dict):
+        # Supports {"0": "dog", "1": "rain"} or {"dog": 0, "rain": 1}
+        if all(str(k).isdigit() for k in raw_labels.keys()):
+            ordered = sorted(((int(k), str(v)) for k, v in raw_labels.items()), key=lambda item: item[0])
+            parsed = [v for _, v in ordered]
+        elif all(isinstance(v, int) or (isinstance(v, str) and v.isdigit()) for v in raw_labels.values()):
+            ordered = sorted(((int(v), str(k)) for k, v in raw_labels.items()), key=lambda item: item[0])
+            parsed = [k for _, k in ordered]
+        else:
+            parsed = [str(v) for v in raw_labels.values()]
+    else:
+        raise ValueError("Unsupported labels.json format.")
+
+    if len(parsed) != num_labels:
+        raise ValueError(f"Label count ({len(parsed)}) does not match model output ({num_labels}).")
+
+    return parsed
+
+
+def format_label(label: str) -> str:
+    return label.replace("_", " ").replace("-", " ").strip().title()
 
 
 # ==================================================
@@ -203,33 +237,23 @@ div.stButton > button:hover {
 # ==================================================
 
 @st.cache_resource
-def load_model():
-
-    processor = ASTFeatureExtractor.from_pretrained(MODEL_ID)
-
-    model = ASTForAudioClassification.from_pretrained(MODEL_ID)
-
+def load_model(model_id: str):
+    processor = ASTFeatureExtractor.from_pretrained(model_id)
+    model = ASTForAudioClassification.from_pretrained(model_id)
     model.eval()
     model.to("cpu")
 
-    labels_path = hf_hub_download(
-        repo_id=MODEL_ID,
-        filename="labels.json"
-    )
+    labels_path = hf_hub_download(repo_id=model_id, filename="labels.json")
+    with open(labels_path, "r", encoding="utf-8") as f:
+        raw_labels = json.load(f)
 
-    with open(labels_path, "r") as f:
-        labels = json.load(f)
-
-    if len(labels) != model.config.num_labels:
-        raise ValueError("Label count does not match model output.")
-
+    labels = normalize_labels(raw_labels, model.config.num_labels)
     return processor, model, labels
 
 
 try:
     with st.spinner("Loading Wildlife AI..."):
-        processor, model, labels = load_model()
-
+        processor, model, labels = load_model(MODEL_ID)
 except Exception as e:
     st.error("Model loading failed.")
     st.exception(e)
@@ -251,21 +275,21 @@ with nav2:
         "<div style='text-align:right;color:#8ff5ae;padding-top:15px'>"
         "✦ POWERED BY AST"
         "</div>",
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
 st.markdown("<hr>", unsafe_allow_html=True)
 
 
 # ==================================================
-# HERO SECTION WITH ACTUAL IMAGE
+# HERO SECTION
 # ==================================================
 
 hero_left, hero_right = st.columns([1.1, 1], gap="large")
 
 with hero_left:
-
-    st.markdown("""
+    st.markdown(
+        """
     <div style="padding-top:35px">
 
     <div class="hero-tag">✦ ARTIFICIAL INTELLIGENCE · AUDIO INTELLIGENCE</div>
@@ -283,20 +307,22 @@ with hero_left:
     </div>
 
     </div>
-    """, unsafe_allow_html=True)
+    """,
+        unsafe_allow_html=True,
+    )
 
     st.markdown(
         "<span style='color:#80efaa'>🌿 ESC-50 Dataset</span> "
         "&nbsp;&nbsp; "
         "<span style='color:#80efaa'>🧠 AST Deep Learning</span>",
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
 with hero_right:
     st.image(
         BIRD_IMAGE,
         caption="Discover the sounds of nature",
-        use_container_width=True
+        use_container_width=True,
     )
 
 
@@ -305,35 +331,32 @@ with hero_right:
 # ==================================================
 
 st.markdown("<br>", unsafe_allow_html=True)
-
-st.markdown(
-    '<div class="section-title">Inside the AI Laboratory</div>',
-    unsafe_allow_html=True
-)
-
+st.markdown('<div class="section-title">Inside the AI Laboratory</div>', unsafe_allow_html=True)
 st.markdown(
     '<div class="section-description">The technology powering your sound discoveries.</div>',
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
 
 cols = st.columns(4)
-
 stats = [
     ("50", "Sound Categories", "🌿"),
     ("92.0%", "Test Accuracy", "🎯"),
     ("0.916", "Macro F1-Score", "📊"),
-    ("AST", "Deep Learning", "🧠")
+    ("AST", "Deep Learning", "🧠"),
 ]
 
 for col, (value, label, icon) in zip(cols, stats):
     with col:
-        st.markdown(f"""
+        st.markdown(
+            f"""
         <div class="glass">
             <div style="font-size:25px">{icon}</div>
             <div class="metric-number">{value}</div>
             <div class="metric-label">{label}</div>
         </div>
-        """, unsafe_allow_html=True)
+        """,
+            unsafe_allow_html=True,
+        )
 
 
 # ==================================================
@@ -341,152 +364,133 @@ for col, (value, label, icon) in zip(cols, stats):
 # ==================================================
 
 st.markdown("<br>", unsafe_allow_html=True)
-
-st.markdown(
-    '<div class="section-title">🎧 Explore a Sound</div>',
-    unsafe_allow_html=True
-)
-
+st.markdown('<div class="section-title">🎧 Explore a Sound</div>', unsafe_allow_html=True)
 st.markdown(
     '<div class="section-description">Upload your audio and let Artificial Intelligence identify it.</div>',
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
 
-upload_col, info_col = st.columns([1.15, .85], gap="large")
+upload_col, info_col = st.columns([1.15, 0.85], gap="large")
 
 with upload_col:
-
     st.markdown('<div class="glass">', unsafe_allow_html=True)
-
     st.markdown("### ✨ Upload Your Recording")
 
     uploaded_file = st.file_uploader(
         "Drag and drop or browse your audio",
-        type=["wav", "mp3", "flac", "ogg"]
+        type=["wav", "mp3", "flac", "ogg"],
     )
 
-    if uploaded_file:
-        st.audio(uploaded_file)
-
+    if uploaded_file is not None:
+        audio_bytes = uploaded_file.getvalue()
+        st.audio(audio_bytes)
         st.caption(
             f"Selected: {uploaded_file.name} · "
-            f"{uploaded_file.size / 1024:.1f} KB"
+            f"{len(audio_bytes) / 1024:.1f} KB"
         )
+    else:
+        audio_bytes = None
 
     analyze = st.button(
         "✦ ANALYZE SOUND",
-        disabled=uploaded_file is None,
-        use_container_width=True
+        disabled=audio_bytes is None,
+        use_container_width=True,
     )
 
-    st.markdown('</div>', unsafe_allow_html=True)
-
+    st.markdown("</div>", unsafe_allow_html=True)
 
 with info_col:
-
     st.image(
         DEER_IMAGE,
         caption="Nature is full of sounds waiting to be discovered.",
-        use_container_width=True
+        use_container_width=True,
     )
 
-    st.markdown("""
+    st.markdown(
+        """
     <div class="glass">
         <h3>How it works</h3>
         <p>① Upload your audio recording</p>
         <p>② AST analyzes audio patterns</p>
         <p>③ AI predicts the sound category</p>
     </div>
-    """, unsafe_allow_html=True)
+    """,
+        unsafe_allow_html=True,
+    )
 
 
 # ==================================================
 # PREDICTION
 # ==================================================
 
-if analyze and uploaded_file is not None:
-
+if analyze and audio_bytes is not None:
     try:
-
         with st.spinner("✦ Listening to your recording..."):
-
             audio, sr = librosa.load(
-                io.BytesIO(uploaded_file.getvalue()),
+                io.BytesIO(audio_bytes),
                 sr=16000,
-                mono=True
+                mono=True,
             )
 
-            if len(audio) == 0:
-                st.error("Audio file is empty.")
+            if audio is None or len(audio) == 0:
+                st.error("Audio file is empty or could not be decoded.")
                 st.stop()
 
             inputs = processor(
                 audio,
                 sampling_rate=16000,
-                return_tensors="pt"
+                return_tensors="pt",
             )
 
             with torch.no_grad():
                 outputs = model(**inputs)
+                probabilities = torch.softmax(outputs.logits, dim=-1)[0]
 
-                probabilities = torch.softmax(
-                    outputs.logits,
-                    dim=-1
-                )[0]
+            k = min(5, len(labels))
+            top_values, top_indices = torch.topk(probabilities, k=k)
 
-            top_values, top_indices = torch.topk(
-                probabilities, k=5
-            )
-
-            predicted_index = top_indices[0].item()
-            predicted_label = labels[predicted_index]
-            confidence = top_values[0].item() * 100
+            predicted_index = int(top_indices[0].item())
+            predicted_label = format_label(labels[predicted_index])
+            confidence = float(top_values[0].item()) * 100.0
 
         st.markdown("---")
+        st.markdown('<div class="section-title">✨ Your Sound Discovery</div>', unsafe_allow_html=True)
 
         st.markdown(
-            '<div class="section-title">✨ Your Sound Discovery</div>',
-            unsafe_allow_html=True
-        )
-
-        st.markdown(f"""
+            f"""
         <div class="result-card">
             <div class="result-label">AI IDENTIFIED SOUND CATEGORY</div>
-            <div class="result-name">🌿 {predicted_label.replace("_"," ").title()}</div>
+            <div class="result-name">🌿 {predicted_label}</div>
             <div style="color:#b8e9c6">
                 Model score: {confidence:.2f}%
             </div>
         </div>
-        """, unsafe_allow_html=True)
+        """,
+            unsafe_allow_html=True,
+        )
 
         r1, r2, r3 = st.columns(3)
-
-        r1.metric("Predicted Category", predicted_label.replace("_"," ").title())
+        r1.metric("Predicted Category", predicted_label)
         r2.metric("Model Score", f"{confidence:.2f}%")
-        r3.metric("Audio Duration", f"{len(audio)/16000:.2f} sec")
+        r3.metric("Audio Duration", f"{len(audio) / 16000:.2f} sec")
 
         st.markdown("### 📊 Top 5 Predictions")
 
-        for score, index in zip(
-            top_values.tolist(),
-            top_indices.tolist()
-        ):
-
-            name = labels[index].replace("_"," ").title()
-
-            st.write(f"**{name}** — {score*100:.2f}%")
-            st.progress(float(score))
+        for score, index in zip(top_values.tolist(), top_indices.tolist()):
+            name = format_label(labels[int(index)])
+            clamped_score = min(max(float(score), 0.0), 1.0)
+            st.write(f"**{name}** — {clamped_score * 100:.2f}%")
+            st.progress(clamped_score)
 
         st.markdown("### 〰️ Audio Waveform")
-
-        waveform = audio[::max(1, len(audio)//1000)]
+        step = max(1, len(audio) // 1000)
+        waveform = audio[::step]
         st.line_chart(waveform)
 
         st.caption(
             "Model scores are not calibrated probabilities "
             "and do not guarantee a correct prediction."
         )
-
         st.success("Sound analysis completed successfully!")
 
     except Exception as e:
@@ -495,19 +499,14 @@ if analyze and uploaded_file is not None:
 
 
 # ==================================================
-# WILDLIFE GALLERY WITH ACTUAL PHOTOGRAPHS
+# WILDLIFE GALLERY
 # ==================================================
 
 st.markdown("<br><hr>", unsafe_allow_html=True)
-
-st.markdown(
-    '<div class="section-title">🌎 Explore the Natural World</div>',
-    unsafe_allow_html=True
-)
-
+st.markdown('<div class="section-title">🌎 Explore the Natural World</div>', unsafe_allow_html=True)
 st.markdown(
     '<div class="section-description">A glimpse into the world of wildlife and environmental sounds.</div>',
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
 
 g1, g2, g3 = st.columns(3)
@@ -529,17 +528,14 @@ with g3:
 
 
 # ==================================================
-# FOOTER WITH ACTUAL IMAGE
+# FOOTER
 # ==================================================
 
 st.markdown("<br>", unsafe_allow_html=True)
+st.image(FOREST_IMAGE, use_container_width=True)
 
-st.image(
-    FOREST_IMAGE,
-    use_container_width=True
-)
-
-st.markdown("""
+st.markdown(
+    """
 <div class="footer">
 
     <div style="font-size:35px">🌿</div>
@@ -566,4 +562,6 @@ st.markdown("""
     </p>
 
 </div>
-""", unsafe_allow_html=True)
+""",
+    unsafe_allow_html=True,
+)
