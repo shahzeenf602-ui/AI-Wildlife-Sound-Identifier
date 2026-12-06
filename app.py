@@ -419,82 +419,130 @@ with info_col:
     )
 
 
-# ==================================================
-# PREDICTION
-# ==================================================
 
-if analyze and audio_bytes is not None:
+# ==========================================
+# AUDIO PREDICTION - 5 SECOND CHUNKS
+# ==========================================
+
+if analyze and uploaded_file is not None:
+
     try:
-        with st.spinner("✦ Listening to your recording..."):
+        with st.spinner("Analyzing your audio..."):
+
+            # Load audio at the model sampling rate
             audio, sr = librosa.load(
-                io.BytesIO(audio_bytes),
+                io.BytesIO(uploaded_file.getvalue()),
                 sr=16000,
-                mono=True,
+                mono=True
             )
 
-            if audio is None or len(audio) == 0:
-                st.error("Audio file is empty or could not be decoded.")
+            if len(audio) == 0:
+                st.error("Audio file is empty.")
                 st.stop()
 
-            inputs = processor(
-                audio,
-                sampling_rate=16000,
-                return_tensors="pt",
+            # Model was trained on 5-second ESC-50 recordings
+            chunk_duration = 5
+            chunk_samples = chunk_duration * 16000
+
+            # Split long recording into 5-second chunks
+            chunks = []
+
+            for start in range(0, len(audio), chunk_samples):
+
+                chunk = audio[start:start + chunk_samples]
+
+                # Ignore very short final fragments
+                if len(chunk) < 16000:
+                    continue
+
+                # Pad final chunk to 5 seconds
+                if len(chunk) < chunk_samples:
+                    chunk = librosa.util.fix_length(
+                        chunk,
+                        size=chunk_samples
+                    )
+
+                chunks.append(chunk)
+
+            if not chunks:
+                st.error("Recording is too short to analyze.")
+                st.stop()
+
+            st.info(
+                f"Audio divided into {len(chunks)} "
+                "five-second segments."
             )
 
-            with torch.no_grad():
-                outputs = model(**inputs)
-                probabilities = torch.softmax(outputs.logits, dim=-1)[0]
+            # Predict each chunk
+            all_probabilities = []
 
-            k = min(5, len(labels))
-            top_values, top_indices = torch.topk(probabilities, k=k)
+            for chunk in chunks:
 
-            predicted_index = int(top_indices[0].item())
-            predicted_label = format_label(labels[predicted_index])
-            confidence = float(top_values[0].item()) * 100.0
+                inputs = processor(
+                    chunk,
+                    sampling_rate=16000,
+                    return_tensors="pt"
+                )
 
+                with torch.no_grad():
+                    outputs = model(**inputs)
+
+                    probabilities = torch.softmax(
+                        outputs.logits,
+                        dim=-1
+                    )[0]
+
+                all_probabilities.append(probabilities)
+
+            # Average predictions across chunks
+            average_probabilities = torch.stack(
+                all_probabilities
+            ).mean(dim=0)
+
+            top_values, top_indices = torch.topk(
+                average_probabilities,
+                k=5
+            )
+
+            predicted_index = top_indices[0].item()
+            predicted_label = labels[predicted_index]
+            confidence = top_values[0].item() * 100
+
+        # Display results
         st.markdown("---")
-        st.markdown('<div class="section-title">✨ Your Sound Discovery</div>', unsafe_allow_html=True)
+        st.subheader("Sound Analysis Results")
 
-        st.markdown(
-            f"""
-        <div class="result-card">
-            <div class="result-label">AI IDENTIFIED SOUND CATEGORY</div>
-            <div class="result-name">🌿 {predicted_label}</div>
-            <div style="color:#b8e9c6">
-                Model score: {confidence:.2f}%
-            </div>
-        </div>
-        """,
-            unsafe_allow_html=True,
+        st.success(
+            f"Predicted sound: {predicted_label.replace('_', ' ').title()}"
         )
 
-        r1, r2, r3 = st.columns(3)
-        r1.metric("Predicted Category", predicted_label)
-        r2.metric("Model Score", f"{confidence:.2f}%")
-        r3.metric("Audio Duration", f"{len(audio) / 16000:.2f} sec")
+        st.metric(
+            "Model Score",
+            f"{confidence:.2f}%"
+        )
 
-        st.markdown("### 📊 Top 5 Predictions")
+        st.subheader("Top 5 Predictions")
 
-        for score, index in zip(top_values.tolist(), top_indices.tolist()):
-            name = format_label(labels[int(index)])
-            clamped_score = min(max(float(score), 0.0), 1.0)
-            st.write(f"**{name}** — {clamped_score * 100:.2f}%")
-            st.progress(clamped_score)
+        for score, index in zip(
+            top_values.tolist(),
+            top_indices.tolist()
+        ):
 
-        st.markdown("### 〰️ Audio Waveform")
-        step = max(1, len(audio) // 1000)
-        waveform = audio[::step]
-        st.line_chart(waveform)
+            name = labels[index].replace("_", " ").title()
+
+            st.write(f"**{name} — {score * 100:.2f}%**")
+            st.progress(float(score))
+
+        st.subheader("Audio Waveform")
+        st.line_chart(audio[::max(1, len(audio)//1000)])
 
         st.caption(
-            "Model scores are not calibrated probabilities "
-            "and do not guarantee a correct prediction."
+            "Scores are model outputs, not guaranteed probabilities. "
+            "Predictions may be unreliable for sounds outside ESC-50."
         )
-        st.success("Sound analysis completed successfully!")
 
     except Exception as e:
-        st.error("Prediction failed.")
+        st.error("Audio prediction failed.")
         st.exception(e)
 
 
