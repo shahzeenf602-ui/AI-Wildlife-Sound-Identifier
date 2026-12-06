@@ -21,7 +21,16 @@ if "HF_MODEL_ID" not in st.secrets or not st.secrets["HF_MODEL_ID"]:
     st.stop()
 
 MODEL_ID = st.secrets["HF_MODEL_ID"]
+st.subheader("🔍 Model Diagnostics")
 
+st.write("Number of model classes:", model.config.num_labels)
+st.write("Number of labels:", len(labels))
+
+st.write("Labels from labels.json:")
+st.write(labels)
+
+st.write("Labels stored in model config:")
+st.write(model.config.id2label)
 # ==================================================
 # IMAGE URLS
 # ==================================================
