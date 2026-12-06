@@ -534,34 +534,43 @@ with g3:
 st.markdown("<br>", unsafe_allow_html=True)
 st.image(FOREST_IMAGE, use_container_width=True)
 
-st.markdown(
-    """
-<div class="footer">
 
-    <div style="font-size:35px">🌿</div>
+# ==============================
+# CLEAN FOOTER
+# ==============================
 
-    <div style="
-        font-family:Outfit;
-        font-size:27px;
-        font-weight:800;
-        color:#a4f4b9">
-        Wildlife Sound Intelligence
-    </div>
+st.markdown("---")
 
-    <p>Listening to nature through Artificial Intelligence.</p>
-
-    <p style="font-size:13px">
-        Deep Learning &nbsp; • &nbsp;
-        Audio Classification &nbsp; • &nbsp;
-        AST &nbsp; • &nbsp;
-        ESC-50
-    </p>
-
-    <p style="font-size:12px;color:#718e7c">
-        Built with Python, PyTorch, Hugging Face and Streamlit
-    </p>
-
-</div>
-""",
-    unsafe_allow_html=True,
+st.image(
+    FOREST_IMAGE,
+    use_container_width=True
 )
+
+st.markdown(" ")
+
+footer1, footer2, footer3 = st.columns([1, 2, 1])
+
+with footer1:
+    st.markdown("### 🌿 Environmental AI")
+
+with footer2:
+    st.markdown(
+        "### Environmental Sound Intelligence"
+    )
+    st.caption(
+        "Understanding our world through sound and Artificial Intelligence."
+    )
+    st.caption(
+        "Powered by AST Deep Learning · ESC-50 Dataset · PyTorch"
+    )
+
+with footer3:
+    st.markdown("### 🎧 50 Classes")
+    st.caption("Audio Classification")
+
+st.markdown("---")
+
+st.caption(
+    "Academic Deep Learning Project | Built with Python and Streamlit"
+)
+
