@@ -4,49 +4,46 @@ import torch
 import librosa
 import json
 import io
-import numpy as np
 import pandas as pd
 
 from transformers import ASTFeatureExtractor, ASTForAudioClassification
 from huggingface_hub import hf_hub_download
 
-# =====================================================
+# ==================================================
 # PAGE CONFIG
-# =====================================================
+# ==================================================
 
 st.set_page_config(
     page_title="Wildlife AI | Sound Intelligence",
     page_icon="🌿",
-    layout="wide",
-    initial_sidebar_state="collapsed"
+    layout="wide"
 )
 
 MODEL_ID = st.secrets["HF_MODEL_ID"]
 
-# =====================================================
-# PREMIUM CUSTOM CSS
-# =====================================================
+# ==================================================
+# IMAGE URLS
+# ==================================================
+
+BIRD_IMAGE = "https://images.unsplash.com/photo-1444464666168-49d633b86797?w=1400"
+FOREST_IMAGE = "https://images.unsplash.com/photo-1448375240586-882707db888b?w=1400"
+DEER_IMAGE = "https://images.unsplash.com/photo-1484406566174-9da000fda645?w=900"
+NATURE_IMAGE = "https://images.unsplash.com/photo-1472396961693-142e6e269027?w=900"
+
+# ==================================================
+# PREMIUM CSS
+# ==================================================
 
 st.markdown("""
 <style>
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
-
-:root {
-    --bg: #07110e;
-    --panel: rgba(18, 39, 31, 0.78);
-    --green: #69e69a;
-    --mint: #b6ffd0;
-    --muted: #91a99a;
-    --border: rgba(105,230,154,0.17);
-}
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
 
 .stApp {
     background:
-        radial-gradient(ellipse at 15% 10%, rgba(25,100,65,0.22), transparent 35%),
-        radial-gradient(ellipse at 85% 35%, rgba(22,85,65,0.18), transparent 38%),
-        linear-gradient(145deg,#06100d,#0a1913 50%,#07120f);
-    color: #eef8f0;
+        radial-gradient(circle at 10% 10%, #123d2b 0%, transparent 30%),
+        linear-gradient(145deg,#06100d,#0b1c14,#07110e);
+    color: #effff2;
     font-family: 'DM Sans', sans-serif;
 }
 
@@ -55,257 +52,155 @@ st.markdown("""
 }
 
 .block-container {
-    max-width: 1250px;
+    max-width: 1300px;
     padding-top: 2rem;
-    padding-bottom: 2rem;
 }
 
-/* Hide default footer */
-footer {
-    visibility: hidden;
-}
-
-/* Hero */
-.hero {
-    position: relative;
-    overflow: hidden;
-    padding: 65px 45px;
-    border-radius: 28px;
-    border: 1px solid rgba(105,230,154,.22);
-    background:
-        linear-gradient(110deg,rgba(5,22,15,.96),rgba(13,54,36,.82)),
-        radial-gradient(circle at 80% 40%,#24784b,transparent 45%);
-    box-shadow: 0 20px 70px rgba(0,0,0,.25);
-    margin-bottom: 30px;
-}
-
-.hero:after {
-    content: "";
-    position: absolute;
-    width: 320px;
-    height: 320px;
-    right: -90px;
-    top: -100px;
-    border-radius: 50%;
-    background: rgba(91,240,150,.12);
-    filter: blur(70px);
-    animation: glow 5s ease-in-out infinite alternate;
-}
-
-@keyframes glow {
-    from { transform: scale(.8); opacity:.4; }
-    to { transform: scale(1.3); opacity:1; }
-}
-
-.eyebrow {
-    color: #80edaa;
-    letter-spacing: 3px;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-}
-
-.hero h1 {
+h1,h2,h3 {
     font-family: 'Outfit', sans-serif;
-    font-size: clamp(38px,5vw,65px);
-    line-height: 1.08;
-    font-weight: 800;
-    color: #f1fff4;
-    margin: 18px 0;
-    letter-spacing: -2px;
+    color: #edfff1;
 }
 
-.gradient-text {
-    background: linear-gradient(90deg,#75f0a3,#c4ffda);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
-.hero p {
-    color: #b3cdbb;
-    font-size: 17px;
-    line-height: 1.8;
-    max-width: 650px;
+hr {
+    border-color: rgba(115,230,155,.18);
 }
 
 .hero-tag {
-    display: inline-block;
-    padding: 9px 15px;
-    border: 1px solid rgba(120,240,160,.25);
-    border-radius: 30px;
-    background: rgba(70,180,110,.10);
-    color: #b7f9cd;
+    color: #9df4b6;
     font-size: 12px;
-    margin-top: 12px;
-}
-
-/* Section headings */
-.section-title {
-    font-family: 'Outfit',sans-serif;
-    font-size: 27px;
-    font-weight: 700;
-    color: #eaffef;
-    margin: 12px 0 6px;
-}
-
-.section-sub {
-    color: #92ad9b;
-    font-size: 14px;
-    margin-bottom: 20px;
-}
-
-/* Glass cards */
-.glass {
-    background: linear-gradient(145deg,rgba(26,57,43,.72),rgba(12,32,24,.82));
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 24px;
-    box-shadow: 0 12px 35px rgba(0,0,0,.14);
-    backdrop-filter: blur(15px);
-    transition: .25s ease;
-    margin-bottom: 15px;
-}
-
-.glass:hover {
-    border-color: rgba(105,230,154,.4);
-    transform: translateY(-2px);
-}
-
-.metric-number {
-    font-family: 'Outfit',sans-serif;
-    font-size: 29px;
-    font-weight: 800;
-    color: #9df7b8;
-}
-
-.metric-label {
-    color: #a4bdac;
-    font-size: 13px;
-    margin-top: 4px;
-}
-
-/* Upload */
-.upload-heading {
-    color: #eaffef;
-    font-family: 'Outfit',sans-serif;
-    font-size: 22px;
-    font-weight: 700;
-}
-
-div[data-testid="stFileUploader"] {
-    background: rgba(17,43,31,.55);
-    border: 1px dashed rgba(115,235,155,.45);
-    border-radius: 18px;
-    padding: 16px;
-}
-
-div[data-testid="stFileUploader"] section {
-    background: transparent;
-}
-
-/* Buttons */
-div.stButton > button {
-    width: 100%;
-    border: 1px solid #80efaa;
-    background: linear-gradient(110deg,#54c981,#9af5b6);
-    color: #07180e;
-    border-radius: 13px;
-    min-height: 52px;
-    font-weight: 800;
-    font-size: 16px;
-    transition: .25s;
-    box-shadow: 0 7px 24px rgba(77,207,123,.18);
-}
-
-div.stButton > button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 30px rgba(77,207,123,.32);
-    border-color: #c2ffd4;
-    color: #041109;
-}
-
-/* Result */
-.result-card {
-    background: linear-gradient(130deg,rgba(29,91,56,.75),rgba(12,42,29,.92));
-    border: 1px solid rgba(111,242,159,.5);
-    padding: 30px;
-    border-radius: 23px;
-    margin: 20px 0;
-    box-shadow: 0 15px 45px rgba(37,180,95,.10);
-}
-
-.result-label {
-    font-size: 12px;
-    color: #a4edba;
     letter-spacing: 2px;
     font-weight: 700;
 }
 
-.result-name {
-    font-family: 'Outfit',sans-serif;
-    font-size: clamp(30px,4vw,46px);
+.hero-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: clamp(38px,5vw,66px);
+    line-height: 1.08;
     font-weight: 800;
-    color: #f1fff4;
-    margin: 10px 0;
+    color: #f3fff5;
+    margin: 15px 0;
 }
 
-.result-score {
-    font-size: 15px;
-    color: #bce8c8;
+.hero-title span {
+    color: #6ee99b;
 }
 
-/* Prediction rows */
-.prediction-row {
-    display: flex;
-    justify-content: space-between;
-    color: #e4f8e9;
-    font-size: 14px;
-    margin: 15px 0 6px;
+.hero-description {
+    color: #b3cbb9;
+    font-size: 17px;
+    line-height: 1.8;
 }
 
-/* Divider */
-hr {
-    border-color: rgba(120,220,150,.15);
+.glass {
+    background: linear-gradient(140deg,rgba(27,64,44,.8),rgba(10,30,21,.85));
+    border: 1px solid rgba(111,232,154,.22);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 12px 35px rgba(0,0,0,.18);
 }
 
-/* Footer */
-.footer {
-    text-align: center;
-    padding: 35px 15px 15px;
-    color: #89a494;
-    border-top: 1px solid rgba(105,230,154,.12);
-    margin-top: 45px;
-}
-
-.footer-title {
+.metric-number {
     font-family: 'Outfit',sans-serif;
-    font-size: 22px;
-    color: #b9f9cc;
+    color: #83f3a7;
+    font-size: 32px;
+    font-weight: 800;
+}
+
+.metric-label {
+    color: #a9c2af;
+    font-size: 13px;
+}
+
+.section-title {
+    font-family: 'Outfit',sans-serif;
+    font-size: 30px;
     font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.section-description {
+    color: #91ad99;
+    margin-bottom: 22px;
+}
+
+div[data-testid="stFileUploader"] {
+    background: rgba(18,47,32,.65);
+    border: 1px dashed #6ee99b;
+    border-radius: 18px;
+    padding: 18px;
+}
+
+div.stButton > button {
+    background: linear-gradient(100deg,#42bd79,#9bf5b5);
+    color: #06140c;
+    border: none;
+    border-radius: 12px;
+    height: 52px;
+    font-weight: 800;
+    font-size: 16px;
+    width: 100%;
+}
+
+div.stButton > button:hover {
+    background: #b2ffca;
+    color: #06140c;
+    transform: translateY(-2px);
 }
 
 [data-testid="stMetric"] {
-    background: rgba(17,43,31,.65);
-    border: 1px solid rgba(105,230,154,.16);
-    padding: 18px;
+    background: rgba(20,51,35,.8);
+    border: 1px solid rgba(110,230,150,.2);
     border-radius: 16px;
-}
-
-[data-testid="stMetricLabel"] {
-    color: #a4bdac;
+    padding: 17px;
 }
 
 [data-testid="stMetricValue"] {
-    color: #a4f5bd;
+    color: #8cf2a9;
+}
+
+.result-card {
+    background: linear-gradient(120deg,#164e32,#10291e);
+    border: 1px solid #6ee99b;
+    border-radius: 22px;
+    padding: 30px;
+    margin: 20px 0;
+    box-shadow: 0 10px 35px rgba(61,218,120,.12);
+}
+
+.result-label {
+    color: #a6f6bd;
+    font-size: 12px;
+    letter-spacing: 2px;
+}
+
+.result-name {
+    font-family: 'Outfit',sans-serif;
+    font-size: 42px;
+    font-weight: 800;
+    color: white;
+}
+
+.footer {
+    background: linear-gradient(120deg,#102e20,#07150f);
+    border: 1px solid rgba(110,230,150,.2);
+    border-radius: 20px;
+    padding: 30px;
+    text-align: center;
+    color: #a8c5b0;
+}
+
+[data-testid="stImage"] img {
+    border-radius: 18px;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
 
-# =====================================================
+# ==================================================
 # MODEL LOADING
-# =====================================================
+# ==================================================
 
 @st.cache_resource
 def load_model():
@@ -331,93 +226,121 @@ def load_model():
     return processor, model, labels
 
 
-# =====================================================
-# HERO SECTION
-# =====================================================
-
-st.markdown("""
-<div class="hero">
-
-    <div class="eyebrow">✦ Artificial Intelligence · Audio Intelligence</div>
-
-    <h1>
-        Discover the <span class="gradient-text">Language</span><br>
-        of the Wild.
-    </h1>
-
-    <p>
-        Every sound tells a story. From birds singing in the forest
-        to the sounds of nature around us, explore the world through
-        artificial intelligence.
-    </p>
-
-    <div class="hero-tag">✦ Powered by Audio Spectrogram Transformer</div>
-    <div class="hero-tag">🌿 ESC-50 Environmental Audio Dataset</div>
-
-</div>
-""", unsafe_allow_html=True)
-
-
-# =====================================================
-# MODEL INITIALIZATION
-# =====================================================
-
 try:
-
-    with st.spinner("✦ Awakening the sound intelligence..."):
-
+    with st.spinner("Loading Wildlife AI..."):
         processor, model, labels = load_model()
 
-    st.success("✦ AI Sound Intelligence is online.")
-
 except Exception as e:
-
-    st.error("Unable to initialize the AI model.")
+    st.error("Model loading failed.")
     st.exception(e)
     st.stop()
 
 
-# =====================================================
-# METRIC CARDS
-# =====================================================
+# ==================================================
+# NAVIGATION HEADER
+# ==================================================
 
-st.markdown('<div class="section-title">Your AI Sound Laboratory</div>', unsafe_allow_html=True)
+nav1, nav2 = st.columns([2, 1])
+
+with nav1:
+    st.markdown("### 🌿 WILDLIFE AI")
+    st.caption("SOUND INTELLIGENCE PLATFORM")
+
+with nav2:
+    st.markdown(
+        "<div style='text-align:right;color:#8ff5ae;padding-top:15px'>"
+        "✦ POWERED BY AST"
+        "</div>",
+        unsafe_allow_html=True
+    )
+
+st.markdown("<hr>", unsafe_allow_html=True)
+
+
+# ==================================================
+# HERO SECTION WITH ACTUAL IMAGE
+# ==================================================
+
+hero_left, hero_right = st.columns([1.1, 1], gap="large")
+
+with hero_left:
+
+    st.markdown("""
+    <div style="padding-top:35px">
+
+    <div class="hero-tag">✦ ARTIFICIAL INTELLIGENCE · AUDIO INTELLIGENCE</div>
+
+    <div class="hero-title">
+    Discover the<br>
+    <span>Language</span><br>
+    of the Wild.
+    </div>
+
+    <div class="hero-description">
+    Every sound tells a story. From birds singing in the forest
+    to the sounds of nature around us, discover the world
+    through Artificial Intelligence.
+    </div>
+
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown(
+        "<span style='color:#80efaa'>🌿 ESC-50 Dataset</span> "
+        "&nbsp;&nbsp; "
+        "<span style='color:#80efaa'>🧠 AST Deep Learning</span>",
+        unsafe_allow_html=True
+    )
+
+with hero_right:
+    st.image(
+        BIRD_IMAGE,
+        caption="Discover the sounds of nature",
+        use_container_width=True
+    )
+
+
+# ==================================================
+# STATISTICS
+# ==================================================
+
+st.markdown("<br>", unsafe_allow_html=True)
 
 st.markdown(
-    '<div class="section-sub">Explore the technology behind every prediction.</div>',
+    '<div class="section-title">Inside the AI Laboratory</div>',
     unsafe_allow_html=True
 )
 
-c1, c2, c3, c4 = st.columns(4)
+st.markdown(
+    '<div class="section-description">The technology powering your sound discoveries.</div>',
+    unsafe_allow_html=True
+)
 
-metrics = [
+cols = st.columns(4)
+
+stats = [
     ("50", "Sound Categories", "🌿"),
     ("92.0%", "Test Accuracy", "🎯"),
     ("0.916", "Macro F1-Score", "📊"),
-    ("AST", "Deep Learning Model", "🧠")
+    ("AST", "Deep Learning", "🧠")
 ]
 
-for col, (number, label, emoji) in zip([c1,c2,c3,c4], metrics):
-
+for col, (value, label, icon) in zip(cols, stats):
     with col:
-
-        st.markdown(
-            f"""
-            <div class="glass">
-                <div style="font-size:23px">{emoji}</div>
-                <div class="metric-number">{number}</div>
-                <div class="metric-label">{label}</div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+        st.markdown(f"""
+        <div class="glass">
+            <div style="font-size:25px">{icon}</div>
+            <div class="metric-number">{value}</div>
+            <div class="metric-label">{label}</div>
+        </div>
+        """, unsafe_allow_html=True)
 
 
-# =====================================================
-# UPLOAD AREA
-# =====================================================
+# ==================================================
+# AUDIO UPLOAD
+# ==================================================
 
-st.markdown("---")
+st.markdown("<br>", unsafe_allow_html=True)
 
 st.markdown(
     '<div class="section-title">🎧 Explore a Sound</div>',
@@ -425,73 +348,67 @@ st.markdown(
 )
 
 st.markdown(
-    '<div class="section-sub">Upload an audio recording and let AI uncover its sound category.</div>',
+    '<div class="section-description">Upload your audio and let Artificial Intelligence identify it.</div>',
     unsafe_allow_html=True
 )
 
-left, right = st.columns([1.25, .75], gap="large")
+upload_col, info_col = st.columns([1.15, .85], gap="large")
 
-with left:
+with upload_col:
 
-    st.markdown('<div class="upload-heading">Your Audio Recording</div>', unsafe_allow_html=True)
+    st.markdown('<div class="glass">', unsafe_allow_html=True)
+
+    st.markdown("### ✨ Upload Your Recording")
 
     uploaded_file = st.file_uploader(
-        "Drop your audio here or browse files",
-        type=["wav","mp3","flac","ogg"],
-        help="Supported formats: WAV, MP3, FLAC, OGG"
+        "Drag and drop or browse your audio",
+        type=["wav", "mp3", "flac", "ogg"]
     )
 
-    if uploaded_file is not None:
-
+    if uploaded_file:
         st.audio(uploaded_file)
 
-        st.markdown(
-            f"""
-            <div class="glass">
-                <div class="metric-label">SELECTED AUDIO</div>
-                <b style="color:#c9f6d5">{uploaded_file.name}</b>
-                <br><br>
-                <span class="metric-label">
-                File size: {uploaded_file.size / 1024:.1f} KB
-                </span>
-            </div>
-            """,
-            unsafe_allow_html=True
+        st.caption(
+            f"Selected: {uploaded_file.name} · "
+            f"{uploaded_file.size / 1024:.1f} KB"
         )
 
     analyze = st.button(
-        "✦  ANALYZE SOUND",
+        "✦ ANALYZE SOUND",
         disabled=uploaded_file is None,
         use_container_width=True
     )
 
+    st.markdown('</div>', unsafe_allow_html=True)
 
-with right:
+
+with info_col:
+
+    st.image(
+        DEER_IMAGE,
+        caption="Nature is full of sounds waiting to be discovered.",
+        use_container_width=True
+    )
 
     st.markdown("""
     <div class="glass">
-        <div style="font-size:27px">🌌</div>
-        <h3 style="color:#c9f6d5">How it works</h3>
-        <p style="color:#9bb7a4">01 · Upload your recording</p>
-        <p style="color:#9bb7a4">02 · AST analyzes audio patterns</p>
-        <p style="color:#9bb7a4">03 · AI identifies sound categories</p>
-        <hr>
-        <p style="color:#9bb7a4;font-size:13px">
-        Your recording is processed for sound classification.
-        </p>
+        <h3>How it works</h3>
+        <p>① Upload your audio recording</p>
+        <p>② AST analyzes audio patterns</p>
+        <p>③ AI predicts the sound category</p>
     </div>
     """, unsafe_allow_html=True)
 
 
-# =====================================================
-# PREDICTION ENGINE
-# =====================================================
+# ==================================================
+# PREDICTION
+# ==================================================
 
 if analyze and uploaded_file is not None:
 
     try:
 
-        with st.spinner("✦ Listening to the world... analyzing audio patterns"):
+        with st.spinner("✦ Listening to your recording..."):
 
             audio, sr = librosa.load(
                 io.BytesIO(uploaded_file.getvalue()),
@@ -500,7 +417,7 @@ if analyze and uploaded_file is not None:
             )
 
             if len(audio) == 0:
-                st.error("The uploaded audio file is empty.")
+                st.error("Audio file is empty.")
                 st.stop()
 
             inputs = processor(
@@ -510,7 +427,6 @@ if analyze and uploaded_file is not None:
             )
 
             with torch.no_grad():
-
                 outputs = model(**inputs)
 
                 probabilities = torch.softmax(
@@ -519,138 +435,134 @@ if analyze and uploaded_file is not None:
                 )[0]
 
             top_values, top_indices = torch.topk(
-                probabilities,
-                k=5
+                probabilities, k=5
             )
 
             predicted_index = top_indices[0].item()
-
             predicted_label = labels[predicted_index]
-
             confidence = top_values[0].item() * 100
-
-        # ---------------- RESULT ----------------
 
         st.markdown("---")
 
         st.markdown(
-            '<div class="section-title">✦ Your Sound Discovery</div>',
+            '<div class="section-title">✨ Your Sound Discovery</div>',
             unsafe_allow_html=True
         )
 
-        st.markdown(
-            f"""
-            <div class="result-card">
-                <div class="result-label">AI IDENTIFIED SOUND</div>
-                <div class="result-name">
-                    🌿 {predicted_label.replace("_"," ").title()}
-                </div>
-                <div class="result-score">
-                    Model score: {confidence:.2f}%
-                </div>
+        st.markdown(f"""
+        <div class="result-card">
+            <div class="result-label">AI IDENTIFIED SOUND CATEGORY</div>
+            <div class="result-name">🌿 {predicted_label.replace("_"," ").title()}</div>
+            <div style="color:#b8e9c6">
+                Model score: {confidence:.2f}%
             </div>
-            """,
-            unsafe_allow_html=True
-        )
+        </div>
+        """, unsafe_allow_html=True)
 
         r1, r2, r3 = st.columns(3)
 
-        with r1:
-            st.metric("Top Category", predicted_label.replace("_"," ").title())
+        r1.metric("Predicted Category", predicted_label.replace("_"," ").title())
+        r2.metric("Model Score", f"{confidence:.2f}%")
+        r3.metric("Audio Duration", f"{len(audio)/16000:.2f} sec")
 
-        with r2:
-            st.metric("Model Score", f"{confidence:.2f}%")
-
-        with r3:
-            st.metric("Audio Duration", f"{len(audio)/16000:.2f} sec")
-
-        # ---------------- TOP 5 ----------------
-
-        st.markdown("---")
-
-        st.markdown(
-            '<div class="section-title">📊 Prediction Breakdown</div>',
-            unsafe_allow_html=True
-        )
-
-        st.markdown(
-            '<div class="section-sub">The five categories with the highest model scores.</div>',
-            unsafe_allow_html=True
-        )
-
-        prediction_data = []
+        st.markdown("### 📊 Top 5 Predictions")
 
         for score, index in zip(
             top_values.tolist(),
             top_indices.tolist()
         ):
 
-            prediction_data.append({
-                "Sound Category": labels[index].replace("_"," ").title(),
-                "Model Score (%)": round(score * 100, 2)
-            })
+            name = labels[index].replace("_"," ").title()
 
-        df = pd.DataFrame(prediction_data)
+            st.write(f"**{name}** — {score*100:.2f}%")
+            st.progress(float(score))
 
-        for _, row in df.iterrows():
-
-            st.markdown(
-                f"""
-                <div class="prediction-row">
-                    <span>{row['Sound Category']}</span>
-                    <b>{row['Model Score (%)']:.2f}%</b>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-            st.progress(float(row["Model Score (%)"]) / 100)
-
-        # ---------------- WAVEFORM ----------------
-
-        st.markdown("---")
-
-        st.markdown(
-            '<div class="section-title">〰️ Audio Waveform</div>',
-            unsafe_allow_html=True
-        )
+        st.markdown("### 〰️ Audio Waveform")
 
         waveform = audio[::max(1, len(audio)//1000)]
-
         st.line_chart(waveform)
 
         st.caption(
-            "Note: Model scores are not calibrated probabilities "
-            "and do not guarantee that a prediction is correct."
+            "Model scores are not calibrated probabilities "
+            "and do not guarantee a correct prediction."
         )
 
-        st.success("✦ Sound analysis completed successfully!")
+        st.success("Sound analysis completed successfully!")
 
     except Exception as e:
-
-        st.error("Audio analysis failed.")
+        st.error("Prediction failed.")
         st.exception(e)
 
 
-# =====================================================
-# FOOTER
-# =====================================================
+# ==================================================
+# WILDLIFE GALLERY WITH ACTUAL PHOTOGRAPHS
+# ==================================================
+
+st.markdown("<br><hr>", unsafe_allow_html=True)
+
+st.markdown(
+    '<div class="section-title">🌎 Explore the Natural World</div>',
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    '<div class="section-description">A glimpse into the world of wildlife and environmental sounds.</div>',
+    unsafe_allow_html=True
+)
+
+g1, g2, g3 = st.columns(3)
+
+with g1:
+    st.image(BIRD_IMAGE, use_container_width=True)
+    st.markdown("### 🐦 Birds")
+    st.caption("Explore the world of bird sounds and calls.")
+
+with g2:
+    st.image(FOREST_IMAGE, use_container_width=True)
+    st.markdown("### 🌲 Forest")
+    st.caption("Discover the atmosphere of natural environments.")
+
+with g3:
+    st.image(NATURE_IMAGE, use_container_width=True)
+    st.markdown("### 🦌 Wildlife")
+    st.caption("Listen to the diversity of environmental sounds.")
+
+
+# ==================================================
+# FOOTER WITH ACTUAL IMAGE
+# ==================================================
+
+st.markdown("<br>", unsafe_allow_html=True)
+
+st.image(
+    FOREST_IMAGE,
+    use_container_width=True
+)
 
 st.markdown("""
 <div class="footer">
 
-    <div class="footer-title">🌿 Wildlife Sound Intelligence</div>
+    <div style="font-size:35px">🌿</div>
 
-    <p>
-        Listening to nature through Artificial Intelligence.
+    <div style="
+        font-family:Outfit;
+        font-size:27px;
+        font-weight:800;
+        color:#a4f4b9">
+        Wildlife Sound Intelligence
+    </div>
+
+    <p>Listening to nature through Artificial Intelligence.</p>
+
+    <p style="font-size:13px">
+        Deep Learning &nbsp; • &nbsp;
+        Audio Classification &nbsp; • &nbsp;
+        AST &nbsp; • &nbsp;
+        ESC-50
     </p>
 
     <p style="font-size:12px;color:#718e7c">
-        Deep Learning · Audio Classification · AST · ESC-50
-    </p>
-
-    <p style="font-size:12px;color:#718e7c">
-        Built with Python, PyTorch, Hugging Face & Streamlit
+        Built with Python, PyTorch, Hugging Face and Streamlit
     </p>
 
 </div>
