@@ -672,82 +672,68 @@ def predict_audio(audio, processor, model):
 # 12. PREDICTION RESULTS
 # =====================================================
 
-if analyze and uploaded_file is not None:
 
-    try:
+# ---------- PREDICTION RESULTS ----------
 
-        with st.spinner(
-            "Listening to your audio and analyzing sound patterns..."
-        ):
+st.markdown("""
+<style>
+.result-card {
+    background: linear-gradient(135deg, #123f2d, #09271c);
+    border: 1px solid #55c98a;
+    border-radius: 22px;
+    padding: 30px;
+    margin-top: 15px;
+    margin-bottom: 18px;
+}
+.result-label {
+    color: #a7e8c3;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+.result-name {
+    color: #ffffff;
+    font-size: 38px;
+    font-weight: 750;
+    margin-top: 12px;
+}
+.result-score {
+    color: #b4eac4;
+    font-size: 19px;
+    margin-top: 12px;
+}
+</style>
+""", unsafe_allow_html=True)
 
-            audio, sr = librosa.load(
-                io.BytesIO(uploaded_file.getvalue()),
-                sr=SAMPLE_RATE,
-                mono=True
-            )
+# These variables should come from your prediction code:
+# predicted_label, confidence, num_segments
 
-            if len(audio) == 0:
-                raise ValueError("Audio file is empty.")
+st.markdown(f"""
+<div class="result-card">
+    <div class="result-label">
+        Best Match From 50 ESC-50 Classes
+    </div>
+    <div class="result-name">
+        {predicted_label.replace('_', ' ').title()}
+    </div>
+    <div class="result-score">
+        Model score: {confidence:.2f}%
+    </div>
+</div>
+""", unsafe_allow_html=True)
 
-            probabilities, segment_count = predict_audio(
-                audio,
-                processor,
-                model
-            )
+col1, col2, col3 = st.columns(3)
 
-            top_values, top_indices = torch.topk(
-                probabilities,
-                k=5
-            )
+with col1:
+    st.metric("Best Matching Class",
+              predicted_label.replace("_", " ").title())
 
-            best_index = top_indices[0].item()
+with col2:
+    st.metric("Model Score", f"{confidence:.2f}%")
 
-            best_label = labels[best_index]
-
-            best_score = top_values[0].item() * 100
-
-        st.markdown("---")
-
-        st.markdown(
-            '<div class="section-heading">Your Sound Analysis</div>',
-            unsafe_allow_html=True
-        )
-
-        st.markdown(
-            f"""
-            <div class="result-panel">
-                <div class="result-category">
-                    BEST MATCH FROM 50 ESC-50 CLASSES
-                </div>
-
-                <div class="result-name">
-                    {best_label.replace("_", " ").title()}
-                </div>
-
-                <div style="color:#b4eac4">
-                    Model score: {best_score:.2f}%
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-        result_columns = st.columns(3)
-
-        result_columns[0].metric(
-            "Best Matching Class",
-            best_label.replace("_", " ").title()
-        )
-
-        result_columns[1].metric(
-            "Model Score",
-            f"{best_score:.2f}%"
-        )
-
-        result_columns[2].metric(
-            "Audio Segments",
-            str(segment_count)
-        )
+with col3:
+    st.metric("Audio Segments", num_segments)
 
         # Top 5 predictions
         st.markdown("### Top 5 Sound Predictions")
