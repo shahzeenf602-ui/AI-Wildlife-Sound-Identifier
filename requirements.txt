@@ -1,0 +1,7 @@
+streamlit
+torch
+transformers
+huggingface_hub
+librosa
+numpy
+soundfile
