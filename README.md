@@ -1,69 +1,110 @@
-# AI Wildlife, Nature and Daily Life Sound Identifier
+# EchoSense AI
+### Discover the World Through Sound
 
-An environmental sound classification application powered by a fine-tuned Audio Spectrogram Transformer (AST).
+EchoSense AI is an AI-powered environmental sound classification web application. It analyzes uploaded audio recordings and predicts the most likely sound category from the 50 classes included in the ESC-50 dataset.
+
+## Live Demo
+
+**Try the application:**  
+https://ai-wildlife-sound-identifier-55yodihvy82ksappdsdsw2v.streamlit.app/
 
 ## Project Overview
 
-This project identifies environmental sounds from uploaded audio recordings using deep learning.
+Environmental sounds provide useful information about our surroundings. EchoSense AI uses a deep learning model to classify audio recordings into environmental sound categories such as animal sounds, weather, human sounds, household sounds, and mechanical sounds.
+
+The project uses a fine-tuned Audio Spectrogram Transformer (AST) model for audio classification.
 
 ## Dataset
 
-- Dataset: ESC-50
-- Source: Hugging Face
-- 2,000 audio recordings
-- 50 sound categories
-- 5 seconds per recording
+- **Dataset:** ESC-50 Environmental Sound Classification
+- **Source:** Hugging Face
+- **Number of recordings:** 2,000
+- **Number of classes:** 50
+- **Duration per recording:** 5 seconds
+- **Original sample rate:** 44.1 kHz
+
+The dataset contains environmental audio categories including animals, natural sounds, human activities, and machines.
 
 ## Model
 
-Fine-tuned Audio Spectrogram Transformer (AST).
+**Architecture:** Audio Spectrogram Transformer (AST)
 
-## Results
+The AST model was fine-tuned for the 50 ESC-50 sound categories.
 
-| Metric | Test Result |
-|---|---:|
-| Accuracy | 92.0% |
-| Macro F1-score | 0.916 |
-| Test recordings | 400 |
+**Test accuracy: 92.0%**
 
-## Technologies
+The model achieved 368 correct predictions out of 400 test recordings. This result is based on the ESC-50 test split and does not guarantee the same accuracy on arbitrary real-world recordings.
+
+## Technologies Used
 
 - Python
 - PyTorch
 - Hugging Face Transformers
-- Librosa
+- Hugging Face Model Hub
 - Streamlit
+- Librosa / audio processing tools
 
-## Deployment Architecture
+## Website Screenshots
 
-- GitHub: Application source code
-- Hugging Face: Fine-tuned model files
-- Streamlit Community Cloud: Web application hosting
+### Homepage
+![EchoSense AI Homepage](assets/homepage.png)
+
+### Audio Upload
+![Audio Upload Section](assets/audio-upload.png)
+
+### Prediction Result
+![Prediction Result](assets/prediction-result.png)
+
+### Website Overview
+![Full Website](assets/full-website.png)
+
+## How to Use
+
+1. Open the live application.
+2. Upload an audio recording supported by the application.
+3. Start the prediction.
+4. View the predicted environmental sound category and its model score.
 
 ## Run Locally
 
-Install dependencies:
+Clone this repository:
+
+```bash
+git clone https://github.com/shahzeenf602-ui/Echosense-ai.git
+cd Echosense-ai
+```
+
+Install the project dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Configure your Streamlit secret:
-
-```toml
-HF_MODEL_ID = "YOUR_USERNAME/esc50-wildlife-ast"
-```
-
-Run:
+Run the Streamlit application:
 
 ```bash
 streamlit run app.py
 ```
 
-## Limitations
+## Model Limitations
 
-Predictions are limited to the 50 categories represented in ESC-50. Performance on real-world recordings may differ from benchmark test results.
+- The model predicts among the 50 categories available in ESC-50.
+- Sounds outside these categories may be assigned an incorrect closest-match category.
+- Real-world recording quality and background noise can affect predictions.
+- Model scores should not be interpreted as guaranteed probabilities of correctness.
 
-## Author
+## Future Improvements
 
-BS Artificial Intelligence and Machine Learning Student: Shahzeen Fatima.
+- Improve performance on real-world audio recordings.
+- Evaluate unknown and out-of-dataset sounds.
+- Add more environmental sound categories.
+- Improve audio visualization and prediction explanations.
+
+## Project Links
+
+- **Live Application:** https://ai-wildlife-sound-identifier-55yodihvy82ksappdsdsw2v.streamlit.app/
+- **GitHub Repository:** https://github.com/shahzeenf602-ui/Echosense-ai
+
+---
+
+**EchoSense AI — Environmental Sound Classification System**
