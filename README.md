@@ -1,4 +1,4 @@
-# AI Wildlife Sound Identifier
+# AI Wildlife, Nature and Daily Life Sound Identifier
 
 An environmental sound classification application powered by a fine-tuned Audio Spectrogram Transformer (AST).
 
@@ -66,4 +66,4 @@ Predictions are limited to the 50 categories represented in ESC-50. Performance 
 
 ## Author
 
-BS Artificial Intelligence and Machine Learning Student
+BS Artificial Intelligence and Machine Learning Student: Shahzeen Fatima.
