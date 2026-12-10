@@ -6,7 +6,7 @@ EchoSense AI is an AI-powered environmental sound classification web application
 ## Live Demo
 
 **Try the application:**  
-https://ai-wildlife-sound-identifier-55yodihvy82ksappdsdsw2v.streamlit.app/
+https://echosense-ai-cxs8oqy4hyurymcowy5px2.streamlit.app/
 
 ## Project Overview
 
