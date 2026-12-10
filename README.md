@@ -102,7 +102,7 @@ streamlit run app.py
 
 ## Project Links
 
-- **Live Application:** https://ai-wildlife-sound-identifier-55yodihvy82ksappdsdsw2v.streamlit.app/
+- **Live Application:** https://echosense-ai-cxs8oqy4hyurymcowy5px2.streamlit.app/
 - **GitHub Repository:** https://github.com/shahzeenf602-ui/Echosense-ai
 
 ---
