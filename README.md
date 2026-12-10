@@ -49,14 +49,14 @@ The model achieved 368 correct predictions out of 400 test recordings. This resu
 ### Homepage
 ![EchoSense AI Homepage](assets/Dashboard.png)
 
-### Sound Analysis Dashboard
-![Audio Upload Section](assets/Sound_Analysis_Dashboard.png)
+### History Page
+![Audio Upload Section](assets/History.png)
 
 ### Prediction Result
-![Prediction Result](assets/Sound_Analysis_Dashboard.png)
+![Prediction Result](assets/Waveform.png)
 
 ### Website Overview
-![Full Website](assets/Sound_Libraries.png)
+![Full Website](assets/Sound Libraries.png)
 
 ## How to Use
 
