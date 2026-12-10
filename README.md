@@ -53,10 +53,10 @@ The model achieved 368 correct predictions out of 400 test recordings. This resu
 ![Audio Upload Section](assets/History.png)
 
 ### Prediction Result
-![Prediction Result](assets/Waveform.png)
+![Prediction Result](assets/Predictions.png)
 
 ### Website Overview
-![Full Website](assets/Sound Libraries.png)
+![Full Website](assets/Waveform.png)
 
 ## How to Use
 
